@@ -5,8 +5,9 @@ import "forge-std/Test.sol";
 import "../src/MockSBT.sol";
 import "../src/StealthGov.sol";
 import "../src/ISBT.sol";
+import "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
 
-contract StealthGovTest is Test {
+contract StealthGovTest is Test, IERC721Receiver {
     MockSBT public sbt;
     StealthGov public gov;
 
@@ -57,6 +58,7 @@ contract StealthGovTest is Test {
         gov = new StealthGov(ISBT(address(sbt)));
 
         // Mint SBT tokens
+        sbt.mintHumanityToken(owner); // Give owner an SBT for test compatibility
         aliceSbtTokenId = sbt.mintHumanityToken(alice);
         bobSbtTokenId = sbt.mintHumanityToken(bob);
 
@@ -124,9 +126,16 @@ contract StealthGovTest is Test {
         assertFalse(executed);
     }
 
-    function test_RevertWhen_NonOwnerCreatesProposal() public {
+    function test_SBTHolderCanCreateProposal() public {
         vm.prank(alice);
-        vm.expectRevert(abi.encodeWithSelector(StealthGov.OnlyOwner.selector));
+        uint256 proposalId = gov.createProposal("Test proposal");
+        assertEq(proposalId, 0);
+        assertEq(gov.proposalCount(), 1);
+    }
+
+    function test_RevertWhen_NonSBTHolderCreatesProposal() public {
+        vm.prank(charlie);
+        vm.expectRevert("Only SBT holders can create proposals");
         gov.createProposal("Test proposal");
     }
 
@@ -153,6 +162,26 @@ contract StealthGovTest is Test {
 
         vm.warp(block.timestamp + 8 days);
         assertFalse(gov.isProposalActive(proposalId));
+    }
+
+    function test_CreateStealthProposal() public {
+        // Setup stealth authorization
+        bytes memory authSig = createAuthorizationSignature(alicePrivateKey, aliceStealthMeta);
+        vm.prank(alice);
+        gov.createStealthAuthorization(aliceStealthMeta, authSig);
+
+        // Create stealth proposal signature
+        bytes memory stealthSig = createStealthVoteSignature(stealthPrivateKey, aliceStealth, aliceSbtTokenId);
+
+        vm.prank(aliceStealth);
+        uint256 proposalId =
+            gov.createStealthProposal("Anonymous proposal from stealth address", stealthSig, aliceSbtTokenId);
+
+        assertEq(proposalId, 0);
+        assertEq(gov.proposalCount(), 1);
+
+        (string memory desc,,,,,,) = gov.getProposal(proposalId);
+        assertEq(desc, "Anonymous proposal from stealth address");
     }
 
     // ==================== STEALTH AUTHORIZATION TESTS ====================
@@ -446,7 +475,7 @@ contract StealthGovTest is Test {
         assertTrue(votes[0].isLatest);
     }
 
-    function test_GetSBTContract() public {
+    function test_GetSBTContract() public view {
         assertEq(gov.getSBTContract(), address(sbt));
     }
 
@@ -678,5 +707,10 @@ contract StealthGovTest is Test {
 
         assertEq(forVotes1, 1);
         assertEq(againstVotes2, 1);
+    }
+
+    // ERC721Receiver implementation
+    function onERC721Received(address, address, uint256, bytes calldata) external pure override returns (bytes4) {
+        return IERC721Receiver.onERC721Received.selector;
     }
 }
