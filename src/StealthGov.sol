@@ -158,8 +158,39 @@ contract StealthGov {
      * @param description The proposal description
      * @return proposalId The ID of the created proposal
      */
-    function createProposal(string calldata description) external onlyOwner returns (uint256) {
+    function createProposal(string calldata description) external returns (uint256) {
         require(bytes(description).length > 0, "Empty description");
+        require(SBT_CONTRACT.isValidHuman(msg.sender), "Only SBT holders can create proposals");
+
+        uint256 proposalId = proposalCount++;
+        Proposal storage proposal = proposals[proposalId];
+
+        proposal.description = description;
+        proposal.startTime = block.timestamp;
+        proposal.endTime = block.timestamp + VOTING_PERIOD;
+
+        emit ProposalCreated(proposalId, description, proposal.startTime, proposal.endTime);
+
+        return proposalId;
+    }
+
+    /**
+     * @notice Create a new proposal through stealth address
+     * @param description The proposal description
+     * @param stealthProof Combined proof (stealth signature + authorization reference)
+     * @param sbtTokenId The SBT token ID being used for proposal creation
+     * @return proposalId The ID of the created proposal
+     */
+    function createStealthProposal(string calldata description, bytes calldata stealthProof, uint256 sbtTokenId)
+        external
+        returns (uint256)
+    {
+        require(bytes(description).length > 0, "Empty description");
+
+        // Verify stealth proof with authorization
+        if (!verifyStealthProofWithAuth(msg.sender, stealthProof, sbtTokenId)) {
+            revert InvalidHumanityProof();
+        }
 
         uint256 proposalId = proposalCount++;
         Proposal storage proposal = proposals[proposalId];
