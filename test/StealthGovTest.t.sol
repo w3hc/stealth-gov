@@ -240,7 +240,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         );
     }
 
-    function testCannotVoteWithSameNullifierTwice() public {
+    function testCanVoteChangeWithSameNullifier() public {
         vm.prank(alice);
         uint256 proposalId = gov.createProposal("Test Proposal");
 
@@ -257,6 +257,7 @@ contract StealthGovTest is Test, IERC721Receiver {
             nullifier
         );
 
+        // Cast initial vote FOR
         vm.prank(aliceStealth);
         gov.castStealthVote(
             proposalId,
@@ -266,8 +267,13 @@ contract StealthGovTest is Test, IERC721Receiver {
             publicSignals
         );
 
+        // Verify initial vote counts
+        (, , , uint256 forVotes, uint256 againstVotes, , ) = gov.getProposal(proposalId);
+        assertEq(forVotes, 1);
+        assertEq(againstVotes, 0);
+
+        // Change vote to AGAINST using same nullifier (should succeed)
         vm.prank(aliceStealth);
-        vm.expectRevert(StealthGov.NullifierAlreadyUsed.selector);
         gov.castStealthVote(
             proposalId,
             0,
@@ -275,6 +281,11 @@ contract StealthGovTest is Test, IERC721Receiver {
             zkProof,
             publicSignals
         );
+
+        // Verify vote change worked
+        (, , , forVotes, againstVotes, , ) = gov.getProposal(proposalId);
+        assertEq(forVotes, 0);
+        assertEq(againstVotes, 1);
     }
 
     function testChangeStealthVote() public {
@@ -294,6 +305,7 @@ contract StealthGovTest is Test, IERC721Receiver {
             nullifier
         );
 
+        // Cast initial vote
         vm.prank(aliceStealth);
         gov.castStealthVote(
             proposalId,
@@ -305,8 +317,9 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         bytes memory ephemeralPubkey2 = abi.encodePacked(bytes32(uint256(456)));
 
+        // Change vote using same function (merged functionality)
         vm.prank(aliceStealth);
-        gov.changeStealthVote(
+        gov.castStealthVote(
             proposalId,
             0,
             ephemeralPubkey2,
@@ -344,6 +357,7 @@ contract StealthGovTest is Test, IERC721Receiver {
             nullifier
         );
 
+        // Cast initial vote
         vm.prank(aliceStealth);
         gov.castStealthVote(
             proposalId,
@@ -353,9 +367,10 @@ contract StealthGovTest is Test, IERC721Receiver {
             publicSignals
         );
 
+        // Try to change to same vote (should revert)
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.SameVoteChoice.selector);
-        gov.changeStealthVote(
+        gov.castStealthVote(
             proposalId,
             1,
             ephemeralPubkey,
@@ -560,13 +575,13 @@ contract StealthGovTest is Test, IERC721Receiver {
         assertEq(abstainVotes, 1);
 
         // Step 6: Test vote change functionality
-        // User 1 changes their vote from FOR to AGAINST
+        // User 1 changes their vote from FOR to AGAINST using same function
         bytes memory newEphemeralPubkey1 = abi.encodePacked(
             bytes32(uint256(0x654321))
         );
 
         vm.prank(stealthAddr1);
-        gov.changeStealthVote(
+        gov.castStealthVote(
             proposalId,
             0,
             newEphemeralPubkey1,

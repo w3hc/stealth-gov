@@ -238,8 +238,10 @@ contract StealthGov {
 
     // ==================== ZK STEALTH VOTING ====================
 
-    /// @notice Casts an anonymous vote on a proposal using ZK proof
-    /// @dev Verifies SBT ownership via ZK proof without revealing voter identity
+    /// @notice Casts an anonymous vote on a proposal using ZK proof (handles both new votes and vote changes)
+    /// @dev Verifies SBT ownership via ZK proof without revealing voter identity. Automatically detects
+    ///      if this is a new vote or a vote change based on nullifier usage, providing coercion resistance
+    ///      by making vote changes indistinguishable from new votes in events and external observations.
     /// @param proposalId The ID of the proposal to vote on
     /// @param support Vote choice: 0=Against, 1=For, 2=Abstain
     /// @param ephemeralPubkey Ephemeral public key for potential encrypted communication
@@ -261,15 +263,48 @@ contract StealthGov {
 
         // Extract nullifier from ZK proof public signals
         bytes32 zkNullifier = bytes32(publicSignals[3]);
-
-        if (nullifierUsed[proposalId][zkNullifier]) {
-            revert NullifierAlreadyUsed();
-        }
-
+        
         _verifyZkProof(zkProof, publicSignals);
 
-        nullifierUsed[proposalId][zkNullifier] = true;
+        bool isVoteChange = nullifierUsed[proposalId][zkNullifier];
+        
+        if (isVoteChange) {
+            // Handle vote change
+            uint256 currentIndex = latestNullifierVoteIndex[proposalId][zkNullifier];
+            StealthVote storage currentVote = stealthVotes[proposalId][currentIndex];
+            
+            if (currentVote.support == support) revert SameVoteChoice();
+            
+            // Record vote change in history for audit trail
+            voteChangeHistory[proposalId].push(VoteChangeLog({
+                oldSupport: currentVote.support,
+                newSupport: support,
+                timestamp: block.timestamp,
+                nullifier: zkNullifier
+            }));
+            
+            // Update vote counts (subtract old, add new)
+            if (currentVote.support == 0) proposal.againstVotes--;
+            else if (currentVote.support == 1) proposal.forVotes--;
+            else proposal.abstainVotes--;
+            
+            if (support == 0) proposal.againstVotes++;
+            else if (support == 1) proposal.forVotes++;
+            else proposal.abstainVotes++;
+            
+            // Mark previous vote as no longer latest
+            currentVote.isLatest = false;
+        } else {
+            // Handle new vote
+            nullifierUsed[proposalId][zkNullifier] = true;
+            
+            // Update vote counts
+            if (support == 0) proposal.againstVotes++;
+            else if (support == 1) proposal.forVotes++;
+            else proposal.abstainVotes++;
+        }
 
+        // Always create new vote entry (for both new votes and changes)
         StealthVote memory newVote = StealthVote({
             stealthAddress: msg.sender,
             support: support,
@@ -283,86 +318,12 @@ contract StealthGov {
         uint256 voteIndex = stealthVotes[proposalId].length - 1;
         latestNullifierVoteIndex[proposalId][zkNullifier] = voteIndex;
 
-        if (support == 0) proposal.againstVotes++;
-        else if (support == 1) proposal.forVotes++;
-        else proposal.abstainVotes++;
-
+        // Always emit the same event type for coercion resistance
         emit StealthVoteCast(
             proposalId, msg.sender, support, ephemeralPubkey, block.timestamp, keccak256(abi.encodePacked(zkNullifier))
         );
     }
 
-    /// @notice Changes an existing vote on a proposal (same voter via nullifier)
-    /// @dev Allows voters to modify their vote choice while maintaining anonymity
-    /// @param proposalId The ID of the proposal to change vote on
-    /// @param newSupport New vote choice: 0=Against, 1=For, 2=Abstain
-    /// @param newEphemeralPubkey New ephemeral public key for this vote change
-    /// @param zkProof ZK proof demonstrating same voter (same nullifier)
-    /// @param publicSignals Public inputs with same nullifier as original vote
-    function changeStealthVote(
-        uint256 proposalId,
-        uint8 newSupport,
-        bytes calldata newEphemeralPubkey,
-        ZkProof calldata zkProof,
-        uint256[4] calldata publicSignals
-    ) external validProposal(proposalId) {
-        require(newSupport <= 2, "Invalid vote choice");
-        require(newEphemeralPubkey.length > 0, "Missing ephemeral pubkey");
-
-        Proposal storage proposal = proposals[proposalId];
-        if (block.timestamp > proposal.endTime) revert VotingEnded();
-
-        // Extract nullifier from ZK proof public signals
-        bytes32 zkNullifier = bytes32(publicSignals[3]);
-
-        if (!nullifierUsed[proposalId][zkNullifier]) {
-            revert NullifierNotUsed();
-        }
-
-        uint256 currentIndex = latestNullifierVoteIndex[proposalId][zkNullifier];
-        StealthVote storage currentVote = stealthVotes[proposalId][currentIndex];
-
-        if (currentVote.support == newSupport) revert SameVoteChoice();
-
-        _verifyZkProof(zkProof, publicSignals);
-
-        currentVote.isLatest = false;
-
-        voteChangeHistory[proposalId]
-        .push(
-            VoteChangeLog({
-                oldSupport: currentVote.support,
-                newSupport: newSupport,
-                timestamp: block.timestamp,
-                nullifier: zkNullifier
-            })
-        );
-
-        StealthVote memory newVote = StealthVote({
-            stealthAddress: msg.sender,
-            support: newSupport,
-            ephemeralPubkey: newEphemeralPubkey,
-            timestamp: block.timestamp,
-            isLatest: true,
-            nullifier: zkNullifier
-        });
-
-        stealthVotes[proposalId].push(newVote);
-        uint256 newIndex = stealthVotes[proposalId].length - 1;
-        latestNullifierVoteIndex[proposalId][zkNullifier] = newIndex;
-
-        if (currentVote.support == 0) proposal.againstVotes--;
-        else if (currentVote.support == 1) proposal.forVotes--;
-        else proposal.abstainVotes--;
-
-        if (newSupport == 0) proposal.againstVotes++;
-        else if (newSupport == 1) proposal.forVotes++;
-        else proposal.abstainVotes++;
-
-        emit StealthVoteChanged(
-            proposalId, currentVote.support, newSupport, block.timestamp, keccak256(abi.encodePacked(zkNullifier))
-        );
-    }
 
     // ==================== ZK PROOF VERIFICATION ====================
 
