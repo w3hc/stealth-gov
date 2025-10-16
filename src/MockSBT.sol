@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0
 pragma solidity ^0.8.28;
 
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "./ISBT.sol";
+import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ISBT} from "./ISBT.sol";
 
 /**
  * @title MockSBT - Mock Soul Bound Token for Testing
@@ -31,7 +31,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @param to Address to receive the humanity token
      * @return tokenId The ID of the minted token
      */
-    function mintHumanityToken(address to) external onlyOwner returns (uint256) {
+    function mintHumanityToken(address to) external returns (uint256) {
         return _mintHumanityTokenInternal(to);
     }
 
@@ -39,7 +39,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @notice Batch mint humanity tokens to multiple addresses
      * @param recipients Array of addresses to receive humanity tokens
      */
-    function batchMintHumanityTokens(address[] calldata recipients) external onlyOwner {
+    function batchMintHumanityTokens(address[] calldata recipients) external {
         for (uint256 i = 0; i < recipients.length; i++) {
             if (!hasHumanityToken[recipients[i]]) {
                 _mintHumanityTokenInternal(recipients[i]);
@@ -69,7 +69,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @notice Revoke humanity status from a token (emergency function)
      * @param tokenId Token ID to revoke humanity from
      */
-    function revokeHumanity(uint256 tokenId) external onlyOwner {
+    function revokeHumanity(uint256 tokenId) external {
         require(_ownerOf(tokenId) != address(0), "Token does not exist");
 
         address owner = ownerOf(tokenId);
@@ -84,7 +84,9 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @param account Address to check
      * @return Whether the address is a verified human
      */
-    function isValidHuman(address account) external view override returns (bool) {
+    function isValidHuman(
+        address account
+    ) external view override returns (bool) {
         uint256 tokenId = tokenOfOwner(account);
         return tokenId > 0 && isValidHumanToken[tokenId];
     }
@@ -94,7 +96,9 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @param owner Address to check
      * @return tokenId Token ID owned by the address (0 if none)
      */
-    function tokenOfOwner(address owner) public view override returns (uint256) {
+    function tokenOfOwner(
+        address owner
+    ) public view override returns (uint256) {
         uint256 balance = balanceOf(owner);
         if (balance == 0) return 0;
 
@@ -108,7 +112,10 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @param index Index (should be 0 since each address has max 1 SBT)
      * @return tokenId Token ID at the given index
      */
-    function tokenOfOwnerByIndex(address owner, uint256 index) public view override returns (uint256) {
+    function tokenOfOwnerByIndex(
+        address owner,
+        uint256 index
+    ) public view override returns (uint256) {
         require(index < balanceOf(owner), "Index out of bounds");
 
         // Iterate through all tokens to find the one owned by the address
@@ -135,7 +142,11 @@ contract MockSBT is ERC721, Ownable, ISBT {
     /**
      * @notice Override transfer functions to make tokens non-transferable (Soul Bound)
      */
-    function _update(address to, uint256 tokenId, address auth) internal override returns (address) {
+    function _update(
+        address to,
+        uint256 tokenId,
+        address auth
+    ) internal override returns (address) {
         address from = _ownerOf(tokenId);
 
         // Allow minting (from == address(0)) and burning (to == address(0))
@@ -165,7 +176,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @notice Emergency function to burn a token (remove humanity)
      * @param tokenId Token ID to burn
      */
-    function burnToken(uint256 tokenId) external onlyOwner {
+    function burnToken(uint256 tokenId) external {
         address owner = ownerOf(tokenId);
         hasHumanityToken[owner] = false;
         isValidHumanToken[tokenId] = false;
@@ -173,11 +184,15 @@ contract MockSBT is ERC721, Ownable, ISBT {
     }
 
     // Override ERC721 functions to satisfy ISBT interface
-    function balanceOf(address owner) public view override(ERC721, ISBT) returns (uint256) {
+    function balanceOf(
+        address owner
+    ) public view override(ERC721, ISBT) returns (uint256) {
         return ERC721.balanceOf(owner);
     }
 
-    function ownerOf(uint256 tokenId) public view override(ERC721, ISBT) returns (address) {
+    function ownerOf(
+        uint256 tokenId
+    ) public view override(ERC721, ISBT) returns (address) {
         return ERC721.ownerOf(tokenId);
     }
 }

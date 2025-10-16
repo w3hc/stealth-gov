@@ -25,9 +25,15 @@ forge test
 forge script script/Deploy.s.sol:Deploy --rpc-url $SEPOLIA_RPC_URL --private-key $PRIVATE_KEY --broadcast --verify
 ```
 
+## Latest Sepolia Deployment
+
+- MockSBT: [0x0efc9C0D41ff11A272112594f1721EcAE0980C55](https://sepolia.etherscan.io/address/0x0efc9C0D41ff11A272112594f1721EcAE0980C55#code)
+- MockGroth16Verifier: [0xd69b90ca86d523F733e91fE638D6141ba7109249](https://sepolia.etherscan.io/address/0xd69b90ca86d523F733e91fE638D6141ba7109249#code)
+- StealthGov: [0x895E901d59D1818a3b2994dF63a5b6077B7D1c2e](https://sepolia.etherscan.io/address/0x895E901d59D1818a3b2994dF63a5b6077B7D1c2e#code)
+
 ## Support
 
-Feel free to reach out to [Julien](https://github.com/julienbrg) on [Farcaster](https://warpcast.com/julien-), [Element](https://matrix.to/#/@julienbrg:matrix.org), [Status](https://status.app/u/iwSACggKBkp1bGllbgM=#zQ3shmh1sbvE6qrGotuyNQB22XU5jTrZ2HFC8bA56d5kTS2fy), [Telegram](https://t.me/julienbrg), [Twitter](https://twitter.com/julienbrg), [Discord](https://discordapp.com/users/julienbrg), or [LinkedIn](https://www.linkedin.com/in/julienberanger/).
+You can reach out to [Julien](https://github.com/julienbrg) on [Farcaster](https://warpcast.com/julien-), [Element](https://matrix.to/#/@julienbrg:matrix.org), [Status](https://status.app/u/iwSACggKBkp1bGllbgM=#zQ3shmh1sbvE6qrGotuyNQB22XU5jTrZ2HFC8bA56d5kTS2fy), [Telegram](https://t.me/julienbrg), [Twitter](https://twitter.com/julienbrg), [Discord](https://discordapp.com/users/julienbrg), or [LinkedIn](https://www.linkedin.com/in/julienberanger/).
 
 ## Credits
 
