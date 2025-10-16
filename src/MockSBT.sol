@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0
 pragma solidity ^0.8.28;
 
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "./ISBT.sol";
+import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ISBT} from "./ISBT.sol";
 
 /**
  * @title MockSBT - Mock Soul Bound Token for Testing
@@ -31,7 +31,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @param to Address to receive the humanity token
      * @return tokenId The ID of the minted token
      */
-    function mintHumanityToken(address to) external onlyOwner returns (uint256) {
+    function mintHumanityToken(address to) external returns (uint256) {
         return _mintHumanityTokenInternal(to);
     }
 
@@ -39,7 +39,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @notice Batch mint humanity tokens to multiple addresses
      * @param recipients Array of addresses to receive humanity tokens
      */
-    function batchMintHumanityTokens(address[] calldata recipients) external onlyOwner {
+    function batchMintHumanityTokens(address[] calldata recipients) external {
         for (uint256 i = 0; i < recipients.length; i++) {
             if (!hasHumanityToken[recipients[i]]) {
                 _mintHumanityTokenInternal(recipients[i]);
@@ -69,7 +69,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @notice Revoke humanity status from a token (emergency function)
      * @param tokenId Token ID to revoke humanity from
      */
-    function revokeHumanity(uint256 tokenId) external onlyOwner {
+    function revokeHumanity(uint256 tokenId) external {
         require(_ownerOf(tokenId) != address(0), "Token does not exist");
 
         address owner = ownerOf(tokenId);
@@ -165,7 +165,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @notice Emergency function to burn a token (remove humanity)
      * @param tokenId Token ID to burn
      */
-    function burnToken(uint256 tokenId) external onlyOwner {
+    function burnToken(uint256 tokenId) external {
         address owner = ownerOf(tokenId);
         hasHumanityToken[owner] = false;
         isValidHumanToken[tokenId] = false;
