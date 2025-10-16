@@ -41,10 +41,7 @@ contract InitializeSBTRoot is Script {
         try sbt.mintHumanityToken(specificAddress) {
             console.log("Minted SBT to specific address:", specificAddress);
         } catch {
-            console.log(
-                "Failed to mint or already minted to:",
-                specificAddress
-            );
+            console.log("Failed to mint or already minted to:", specificAddress);
         }
 
         // Mint to random address 1
@@ -98,10 +95,7 @@ contract InitializeSBTRoot is Script {
         console.log("\n=== Verification ===");
         console.log("New root in contract:", vm.toString(newRoot));
         console.log("Last update timestamp:", lastUpdate);
-        console.log(
-            "Root matches calculated:",
-            newRoot == merkleRoot ? "YES" : "NO"
-        );
+        console.log("Root matches calculated:", newRoot == merkleRoot ? "YES" : "NO");
     }
 
     /**
@@ -110,9 +104,7 @@ contract InitializeSBTRoot is Script {
      * @param sbt The SBT contract instance
      * @return holders Array of addresses that currently hold SBTs
      */
-    function fetchSBTHolders(
-        MockSBT sbt
-    ) internal view returns (address[] memory holders) {
+    function fetchSBTHolders(MockSBT sbt) internal view returns (address[] memory holders) {
         // Get total supply to estimate array size
         uint256 totalSupply = sbt.totalSupply();
         console.log("Total SBT supply:", totalSupply);
@@ -162,9 +154,7 @@ contract InitializeSBTRoot is Script {
      * @param holders Array of SBT holder addresses
      * @return root The merkle root hash
      */
-    function calculateMerkleRoot(
-        address[] memory holders
-    ) internal pure returns (bytes32 root) {
+    function calculateMerkleRoot(address[] memory holders) internal pure returns (bytes32 root) {
         if (holders.length == 0) {
             return bytes32(0);
         }
@@ -195,9 +185,7 @@ contract InitializeSBTRoot is Script {
                 uint256 rightIndex = leftIndex + 1;
 
                 bytes32 leftHash = currentLevel[leftIndex];
-                bytes32 rightHash = (rightIndex < levelLength)
-                    ? currentLevel[rightIndex]
-                    : currentLevel[leftIndex]; // Duplicate if odd number
+                bytes32 rightHash = (rightIndex < levelLength) ? currentLevel[rightIndex] : currentLevel[leftIndex]; // Duplicate if odd number
 
                 nextLevel[i] = keccak256(abi.encodePacked(leftHash, rightHash));
             }
@@ -275,9 +263,6 @@ contract QuickInitializeSBTRoot is Script {
         // Verify the update
         bytes32 newRoot = stealthGov.sbtHoldersRoot();
         console.log("New root in contract:", vm.toString(newRoot));
-        console.log(
-            "Root matches calculated:",
-            newRoot == merkleRoot ? "YES" : "NO"
-        );
+        console.log("Root matches calculated:", newRoot == merkleRoot ? "YES" : "NO");
     }
 }

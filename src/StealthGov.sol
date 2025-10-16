@@ -7,14 +7,14 @@ pragma solidity ^0.8.28;
  * @dev This contract allows SBT (Soul Bound Token) holders to vote on proposals anonymously using ZK-SNARKs.
  *      Voters can cast stealth votes using ephemeral addresses while proving their SBT ownership without
  *      revealing their token ID. The system prevents double-voting using nullifiers and supports vote changes.
- * 
+ *
  * Key Features:
  * - Anonymous voting using stealth addresses
  * - ZK proof verification for SBT ownership
- * - Nullifier-based double-voting prevention  
+ * - Nullifier-based double-voting prevention
  * - Vote change capability with full audit trail
  * - Merkle tree-based SBT holder verification
- * 
+ *
  * @author Web3 Hackers Collective
  * @custom:security-contact security@w3hc.org
  * @custom:version 1.0.0
@@ -28,19 +28,19 @@ contract StealthGov {
     /// @notice The Soul Bound Token contract used for governance eligibility
     /// @dev Immutable reference to the SBT contract that defines voting eligibility
     ISBT public immutable SBT_CONTRACT;
-    
+
     /// @notice The Groth16 verifier contract for ZK proof verification
     /// @dev Can be updated by owner to support different circuit versions
     IGroth16Verifier public verifierContract;
-    
+
     /// @notice The contract owner who can update system parameters
     /// @dev Has privileges to update verifier contract and SBT holders root
     address public owner;
-    
+
     /// @notice Total number of proposals created
     /// @dev Incremented for each new proposal, used as proposal ID
     uint256 public proposalCount;
-    
+
     /// @notice Duration for which proposals remain active for voting
     /// @dev Set to 7 days, proposals automatically close after this period
     uint256 public constant VOTING_PERIOD = 7 days;
@@ -48,7 +48,7 @@ contract StealthGov {
     /// @notice Merkle root of all SBT holder addresses
     /// @dev Updated periodically to reflect current SBT holder set for ZK verification
     bytes32 public sbtHoldersRoot;
-    
+
     /// @notice Timestamp of the last SBT holders root update
     /// @dev Used to track when the holder set was last refreshed
     uint256 public lastRootUpdate;
@@ -119,19 +119,19 @@ contract StealthGov {
 
     /// @notice Mapping from proposal ID to proposal data
     mapping(uint256 => Proposal) public proposals;
-    
+
     /// @notice Mapping from proposal ID to array of stealth votes cast
     /// @dev Stores all votes including historical ones for complete audit trail
     mapping(uint256 => StealthVote[]) public stealthVotes;
-    
+
     /// @notice Mapping from proposal ID to array of vote change events
     /// @dev Tracks all vote modifications for transparency
     mapping(uint256 => VoteChangeLog[]) public voteChangeHistory;
-    
+
     /// @notice Mapping to track used nullifiers per proposal to prevent double voting
     /// @dev proposalId => nullifier => isUsed
     mapping(uint256 => mapping(bytes32 => bool)) public nullifierUsed;
-    
+
     /// @notice Mapping to track the latest vote index for each nullifier
     /// @dev proposalId => nullifier => voteArrayIndex (for vote changes)
     mapping(uint256 => mapping(bytes32 => uint256)) public latestNullifierVoteIndex;
@@ -263,41 +263,44 @@ contract StealthGov {
 
         // Extract nullifier from ZK proof public signals
         bytes32 zkNullifier = bytes32(publicSignals[3]);
-        
+
         _verifyZkProof(zkProof, publicSignals);
 
         bool isVoteChange = nullifierUsed[proposalId][zkNullifier];
-        
+
         if (isVoteChange) {
             // Handle vote change
             uint256 currentIndex = latestNullifierVoteIndex[proposalId][zkNullifier];
             StealthVote storage currentVote = stealthVotes[proposalId][currentIndex];
-            
+
             if (currentVote.support == support) revert SameVoteChoice();
-            
+
             // Record vote change in history for audit trail
-            voteChangeHistory[proposalId].push(VoteChangeLog({
-                oldSupport: currentVote.support,
-                newSupport: support,
-                timestamp: block.timestamp,
-                nullifier: zkNullifier
-            }));
-            
+            voteChangeHistory[proposalId]
+            .push(
+                VoteChangeLog({
+                    oldSupport: currentVote.support,
+                    newSupport: support,
+                    timestamp: block.timestamp,
+                    nullifier: zkNullifier
+                })
+            );
+
             // Update vote counts (subtract old, add new)
             if (currentVote.support == 0) proposal.againstVotes--;
             else if (currentVote.support == 1) proposal.forVotes--;
             else proposal.abstainVotes--;
-            
+
             if (support == 0) proposal.againstVotes++;
             else if (support == 1) proposal.forVotes++;
             else proposal.abstainVotes++;
-            
+
             // Mark previous vote as no longer latest
             currentVote.isLatest = false;
         } else {
             // Handle new vote
             nullifierUsed[proposalId][zkNullifier] = true;
-            
+
             // Update vote counts
             if (support == 0) proposal.againstVotes++;
             else if (support == 1) proposal.forVotes++;
@@ -323,7 +326,6 @@ contract StealthGov {
             proposalId, msg.sender, support, ephemeralPubkey, block.timestamp, keccak256(abi.encodePacked(zkNullifier))
         );
     }
-
 
     // ==================== ZK PROOF VERIFICATION ====================
 

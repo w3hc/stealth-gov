@@ -32,12 +32,7 @@ contract StealthGovTest is Test, IERC721Receiver {
     bytes32 public holdersRoot;
     uint256 public holderCount;
 
-    function onERC721Received(
-        address,
-        address,
-        uint256,
-        bytes memory
-    ) public virtual override returns (bytes4) {
+    function onERC721Received(address, address, uint256, bytes memory) public virtual override returns (bytes4) {
         return this.onERC721Received.selector;
     }
 
@@ -55,32 +50,22 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         sbt = new MockSBT();
         verifier = new MockGroth16Verifier();
-        gov = new StealthGov(
-            ISBT(address(sbt)),
-            IGroth16Verifier(address(verifier))
-        );
+        gov = new StealthGov(ISBT(address(sbt)), IGroth16Verifier(address(verifier)));
 
         aliceSbtTokenId = sbt.mintHumanityToken(alice);
         bobSbtTokenId = sbt.mintHumanityToken(bob);
 
-        holdersRoot = keccak256(
-            abi.encodePacked(aliceSbtTokenId, bobSbtTokenId)
-        );
+        holdersRoot = keccak256(abi.encodePacked(aliceSbtTokenId, bobSbtTokenId));
         holderCount = 2;
         gov.updateSbtHoldersRoot(holdersRoot, holderCount);
     }
 
-    function _createMockZkProof()
-        internal
-        pure
-        returns (StealthGov.ZkProof memory)
-    {
-        return
-            StealthGov.ZkProof({
-                piA: [uint256(1), uint256(2)],
-                piB: [[uint256(3), uint256(4)], [uint256(5), uint256(6)]],
-                piC: [uint256(7), uint256(8)]
-            });
+    function _createMockZkProof() internal pure returns (StealthGov.ZkProof memory) {
+        return StealthGov.ZkProof({
+            piA: [uint256(1), uint256(2)],
+            piB: [[uint256(3), uint256(4)], [uint256(5), uint256(6)]],
+            piC: [uint256(7), uint256(8)]
+        });
     }
 
     function _createMockPublicSignals(
@@ -91,12 +76,7 @@ contract StealthGovTest is Test, IERC721Receiver {
     ) internal pure returns (uint256[4] memory) {
         // w3pk format: [holdersRoot, hashedContractAddress, minBalance, nullifierHash]
         bytes32 hashedContract = keccak256(abi.encodePacked(_sbtContract));
-        return [
-            uint256(_holdersRoot),
-            uint256(hashedContract),
-            _minBalance,
-            uint256(_nullifier)
-        ];
+        return [uint256(_holdersRoot), uint256(hashedContract), _minBalance, uint256(_nullifier)];
     }
 
     function testDeployment() public view {
@@ -149,9 +129,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         uint256 proposalId = gov.createProposal("Test Proposal");
 
         bytes memory ephemeralPubkey = abi.encodePacked(bytes32(uint256(123)));
-        bytes32 nullifier = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposalId)
-        );
+        bytes32 nullifier = keccak256(abi.encodePacked(aliceSbtTokenId, proposalId));
 
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
         uint256[4] memory publicSignals = _createMockPublicSignals(
@@ -162,15 +140,9 @@ contract StealthGovTest is Test, IERC721Receiver {
         );
 
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, publicSignals);
 
-        (, , , uint256 forVotes, , , ) = gov.getProposal(proposalId);
+        (,,, uint256 forVotes,,,) = gov.getProposal(proposalId);
         assertEq(forVotes, 1);
 
         StealthGov.StealthVote[] memory votes = gov.getStealthVotes(proposalId);
@@ -187,9 +159,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         vm.warp(block.timestamp - 1);
 
         bytes memory ephemeralPubkey = abi.encodePacked(bytes32(uint256(123)));
-        bytes32 nullifier = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposalId)
-        );
+        bytes32 nullifier = keccak256(abi.encodePacked(aliceSbtTokenId, proposalId));
 
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
         uint256[4] memory publicSignals = _createMockPublicSignals(
@@ -201,13 +171,7 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.VotingNotActive.selector);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, publicSignals);
     }
 
     function testCannotVoteAfterProposalEnds() public {
@@ -217,9 +181,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         vm.warp(block.timestamp + 8 days);
 
         bytes memory ephemeralPubkey = abi.encodePacked(bytes32(uint256(123)));
-        bytes32 nullifier = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposalId)
-        );
+        bytes32 nullifier = keccak256(abi.encodePacked(aliceSbtTokenId, proposalId));
 
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
         uint256[4] memory publicSignals = _createMockPublicSignals(
@@ -231,13 +193,7 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.VotingEnded.selector);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, publicSignals);
     }
 
     function testCanVoteChangeWithSameNullifier() public {
@@ -245,9 +201,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         uint256 proposalId = gov.createProposal("Test Proposal");
 
         bytes memory ephemeralPubkey = abi.encodePacked(bytes32(uint256(123)));
-        bytes32 nullifier = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposalId)
-        );
+        bytes32 nullifier = keccak256(abi.encodePacked(aliceSbtTokenId, proposalId));
 
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
         uint256[4] memory publicSignals = _createMockPublicSignals(
@@ -259,31 +213,19 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         // Cast initial vote FOR
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, publicSignals);
 
         // Verify initial vote counts
-        (, , , uint256 forVotes, uint256 againstVotes, , ) = gov.getProposal(proposalId);
+        (,,, uint256 forVotes, uint256 againstVotes,,) = gov.getProposal(proposalId);
         assertEq(forVotes, 1);
         assertEq(againstVotes, 0);
 
         // Change vote to AGAINST using same nullifier (should succeed)
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposalId,
-            0,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 0, ephemeralPubkey, zkProof, publicSignals);
 
         // Verify vote change worked
-        (, , , forVotes, againstVotes, , ) = gov.getProposal(proposalId);
+        (,,, forVotes, againstVotes,,) = gov.getProposal(proposalId);
         assertEq(forVotes, 0);
         assertEq(againstVotes, 1);
     }
@@ -293,9 +235,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         uint256 proposalId = gov.createProposal("Test Proposal");
 
         bytes memory ephemeralPubkey1 = abi.encodePacked(bytes32(uint256(123)));
-        bytes32 nullifier = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposalId)
-        );
+        bytes32 nullifier = keccak256(abi.encodePacked(aliceSbtTokenId, proposalId));
 
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
         uint256[4] memory publicSignals = _createMockPublicSignals(
@@ -307,29 +247,15 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         // Cast initial vote
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey1,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey1, zkProof, publicSignals);
 
         bytes memory ephemeralPubkey2 = abi.encodePacked(bytes32(uint256(456)));
 
         // Change vote using same function (merged functionality)
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposalId,
-            0,
-            ephemeralPubkey2,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 0, ephemeralPubkey2, zkProof, publicSignals);
 
-        (, , , uint256 forVotes, uint256 againstVotes, , ) = gov.getProposal(
-            proposalId
-        );
+        (,,, uint256 forVotes, uint256 againstVotes,,) = gov.getProposal(proposalId);
         assertEq(forVotes, 0);
         assertEq(againstVotes, 1);
 
@@ -345,9 +271,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         uint256 proposalId = gov.createProposal("Test Proposal");
 
         bytes memory ephemeralPubkey = abi.encodePacked(bytes32(uint256(123)));
-        bytes32 nullifier = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposalId)
-        );
+        bytes32 nullifier = keccak256(abi.encodePacked(aliceSbtTokenId, proposalId));
 
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
         uint256[4] memory publicSignals = _createMockPublicSignals(
@@ -359,24 +283,12 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         // Cast initial vote
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, publicSignals);
 
         // Try to change to same vote (should revert)
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.SameVoteChoice.selector);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, publicSignals);
     }
 
     function testInvalidZKProof() public {
@@ -384,9 +296,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         uint256 proposalId = gov.createProposal("Test Proposal");
 
         bytes memory ephemeralPubkey = abi.encodePacked(bytes32(uint256(123)));
-        bytes32 nullifier = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposalId)
-        );
+        bytes32 nullifier = keccak256(abi.encodePacked(aliceSbtTokenId, proposalId));
 
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
         uint256[4] memory publicSignals = _createMockPublicSignals(
@@ -401,13 +311,7 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.InvalidZKProof.selector);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, publicSignals);
     }
 
     function testUpdateSbtHoldersRoot() public {
@@ -452,9 +356,7 @@ contract StealthGovTest is Test, IERC721Receiver {
     function testFrontendVotingPageIntegration() public {
         // Step 1: Setup - Create proposal (as SBT holder)
         vm.prank(alice);
-        uint256 proposalId = gov.createProposal(
-            "Increase DAO Treasury Allocation to 15%"
-        );
+        uint256 proposalId = gov.createProposal("Increase DAO Treasury Allocation to 15%");
 
         // Step 2: Verify proposal was created correctly (frontend reads this data)
         (
@@ -485,12 +387,8 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         // Step 4: Simulate multiple users voting with different stealth addresses
         // User 1 votes FOR using Alice's SBT
-        bytes memory ephemeralPubkey1 = abi.encodePacked(
-            bytes32(uint256(0x123456))
-        );
-        bytes32 nullifier1 = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposalId, "random1")
-        );
+        bytes memory ephemeralPubkey1 = abi.encodePacked(bytes32(uint256(0x123456)));
+        bytes32 nullifier1 = keccak256(abi.encodePacked(aliceSbtTokenId, proposalId, "random1"));
 
         StealthGov.ZkProof memory zkProof1 = _createMockZkProof();
         uint256[4] memory publicSignals1 = _createMockPublicSignals(
@@ -500,107 +398,53 @@ contract StealthGovTest is Test, IERC721Receiver {
             nullifier1
         );
 
-        address stealthAddr1 = address(
-            0x1111111111111111111111111111111111111111
-        );
+        address stealthAddr1 = address(0x1111111111111111111111111111111111111111);
         vm.prank(stealthAddr1);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey1,
-            zkProof1,
-            publicSignals1
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey1, zkProof1, publicSignals1);
 
         // User 2 votes AGAINST using Bob's SBT
-        bytes memory ephemeralPubkey2 = abi.encodePacked(
-            bytes32(uint256(0x789abc))
-        );
-        bytes32 nullifier2 = keccak256(
-            abi.encodePacked(bobSbtTokenId, proposalId, "random2")
-        );
+        bytes memory ephemeralPubkey2 = abi.encodePacked(bytes32(uint256(0x789abc)));
+        bytes32 nullifier2 = keccak256(abi.encodePacked(bobSbtTokenId, proposalId, "random2"));
 
         StealthGov.ZkProof memory zkProof2 = _createMockZkProof();
-        uint256[4] memory publicSignals2 = _createMockPublicSignals(
-            currentHoldersRoot,
-            sbtContractAddr,
-            1,
-            nullifier2
-        );
+        uint256[4] memory publicSignals2 = _createMockPublicSignals(currentHoldersRoot, sbtContractAddr, 1, nullifier2);
 
-        address stealthAddr2 = address(
-            0x2222222222222222222222222222222222222222
-        );
+        address stealthAddr2 = address(0x2222222222222222222222222222222222222222);
         vm.prank(stealthAddr2);
-        gov.castStealthVote(
-            proposalId,
-            0,
-            ephemeralPubkey2,
-            zkProof2,
-            publicSignals2
-        );
+        gov.castStealthVote(proposalId, 0, ephemeralPubkey2, zkProof2, publicSignals2);
 
         // User 3 votes ABSTAIN
-        bytes memory ephemeralPubkey3 = abi.encodePacked(
-            bytes32(uint256(0xdef123))
-        );
+        bytes memory ephemeralPubkey3 = abi.encodePacked(bytes32(uint256(0xdef123)));
         bytes32 nullifier3 = keccak256(abi.encodePacked("unique_nullifier_3"));
 
         StealthGov.ZkProof memory zkProof3 = _createMockZkProof();
-        uint256[4] memory publicSignals3 = _createMockPublicSignals(
-            currentHoldersRoot,
-            sbtContractAddr,
-            1,
-            nullifier3
-        );
+        uint256[4] memory publicSignals3 = _createMockPublicSignals(currentHoldersRoot, sbtContractAddr, 1, nullifier3);
 
-        address stealthAddr3 = address(
-            0x3333333333333333333333333333333333333333
-        );
+        address stealthAddr3 = address(0x3333333333333333333333333333333333333333);
         vm.prank(stealthAddr3);
-        gov.castStealthVote(
-            proposalId,
-            2,
-            ephemeralPubkey3,
-            zkProof3,
-            publicSignals3
-        );
+        gov.castStealthVote(proposalId, 2, ephemeralPubkey3, zkProof3, publicSignals3);
 
         // Step 5: Verify vote counts are updated correctly (frontend displays this)
-        (, , , forVotes, againstVotes, abstainVotes, ) = gov.getProposal(
-            proposalId
-        );
+        (,,, forVotes, againstVotes, abstainVotes,) = gov.getProposal(proposalId);
         assertEq(forVotes, 1);
         assertEq(againstVotes, 1);
         assertEq(abstainVotes, 1);
 
         // Step 6: Test vote change functionality
         // User 1 changes their vote from FOR to AGAINST using same function
-        bytes memory newEphemeralPubkey1 = abi.encodePacked(
-            bytes32(uint256(0x654321))
-        );
+        bytes memory newEphemeralPubkey1 = abi.encodePacked(bytes32(uint256(0x654321)));
 
         vm.prank(stealthAddr1);
-        gov.castStealthVote(
-            proposalId,
-            0,
-            newEphemeralPubkey1,
-            zkProof1,
-            publicSignals1
-        );
+        gov.castStealthVote(proposalId, 0, newEphemeralPubkey1, zkProof1, publicSignals1);
 
         // Verify vote counts after change
-        (, , , forVotes, againstVotes, abstainVotes, ) = gov.getProposal(
-            proposalId
-        );
+        (,,, forVotes, againstVotes, abstainVotes,) = gov.getProposal(proposalId);
         assertEq(forVotes, 0);
         assertEq(againstVotes, 2);
         assertEq(abstainVotes, 1);
 
         // Step 7: Verify vote history and audit trail (frontend can display this)
-        StealthGov.StealthVote[] memory allVotes = gov.getStealthVotes(
-            proposalId
-        );
+        StealthGov.StealthVote[] memory allVotes = gov.getStealthVotes(proposalId);
         assertEq(allVotes.length, 4); // 3 initial votes + 1 vote change
 
         // Check that vote change is recorded correctly
@@ -613,9 +457,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         assertEq(allVotes[3].stealthAddress, stealthAddr1);
 
         // Check vote change history
-        StealthGov.VoteChangeLog[] memory changes = gov.getVoteChangeHistory(
-            proposalId
-        );
+        StealthGov.VoteChangeLog[] memory changes = gov.getVoteChangeHistory(proposalId);
         assertEq(changes.length, 1);
         assertEq(changes[0].oldSupport, 1); // FROM: For
         assertEq(changes[0].newSupport, 0); // TO: Against
@@ -659,23 +501,12 @@ contract StealthGovTest is Test, IERC721Receiver {
         bytes32 nullifier = keccak256("test_nullifier");
 
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
-        uint256[4] memory publicSignals = _createMockPublicSignals(
-            holdersRoot,
-            address(sbt),
-            1,
-            nullifier
-        );
+        uint256[4] memory publicSignals = _createMockPublicSignals(holdersRoot, address(sbt), 1, nullifier);
 
         // Test invalid vote choices
         vm.prank(aliceStealth);
         vm.expectRevert("Invalid vote choice");
-        gov.castStealthVote(
-            proposalId,
-            3,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals
-        ); // Invalid: only 0,1,2 allowed
+        gov.castStealthVote(proposalId, 3, ephemeralPubkey, zkProof, publicSignals); // Invalid: only 0,1,2 allowed
 
         vm.prank(aliceStealth);
         vm.expectRevert("Missing ephemeral pubkey");
@@ -692,13 +523,7 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.InvalidHoldersRoot.selector);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            invalidSignals1
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, invalidSignals1);
 
         // Invalid contract address
         uint256[4] memory invalidSignals2 = _createMockPublicSignals(
@@ -710,13 +535,7 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.InvalidSBTContract.selector);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            invalidSignals2
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, invalidSignals2);
 
         // Invalid minimum balance
         uint256[4] memory invalidSignals3 = _createMockPublicSignals(
@@ -728,13 +547,7 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.InvalidZKProof.selector);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            invalidSignals3
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, zkProof, invalidSignals3);
     }
 
     /// @notice Tests multiple proposals and complex voting scenarios
@@ -744,9 +557,7 @@ contract StealthGovTest is Test, IERC721Receiver {
         uint256 proposal1 = gov.createProposal("Proposal 1: Increase Treasury");
 
         vm.prank(bob);
-        uint256 proposal2 = gov.createProposal(
-            "Proposal 2: Change Governance Rules"
-        );
+        uint256 proposal2 = gov.createProposal("Proposal 2: Change Governance Rules");
 
         assertEq(gov.proposalCount(), 2);
 
@@ -754,53 +565,23 @@ contract StealthGovTest is Test, IERC721Receiver {
         bytes memory ephemeralPubkey = abi.encodePacked(bytes32(uint256(123)));
 
         // Vote on proposal 1
-        bytes32 nullifier1 = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposal1)
-        );
+        bytes32 nullifier1 = keccak256(abi.encodePacked(aliceSbtTokenId, proposal1));
         StealthGov.ZkProof memory zkProof = _createMockZkProof();
-        uint256[4] memory publicSignals1 = _createMockPublicSignals(
-            holdersRoot,
-            address(sbt),
-            1,
-            nullifier1
-        );
+        uint256[4] memory publicSignals1 = _createMockPublicSignals(holdersRoot, address(sbt), 1, nullifier1);
 
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposal1,
-            1,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals1
-        );
+        gov.castStealthVote(proposal1, 1, ephemeralPubkey, zkProof, publicSignals1);
 
         // Vote on proposal 2 with different nullifier
-        bytes32 nullifier2 = keccak256(
-            abi.encodePacked(aliceSbtTokenId, proposal2)
-        );
-        uint256[4] memory publicSignals2 = _createMockPublicSignals(
-            holdersRoot,
-            address(sbt),
-            1,
-            nullifier2
-        );
+        bytes32 nullifier2 = keccak256(abi.encodePacked(aliceSbtTokenId, proposal2));
+        uint256[4] memory publicSignals2 = _createMockPublicSignals(holdersRoot, address(sbt), 1, nullifier2);
 
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposal2,
-            0,
-            ephemeralPubkey,
-            zkProof,
-            publicSignals2
-        );
+        gov.castStealthVote(proposal2, 0, ephemeralPubkey, zkProof, publicSignals2);
 
         // Verify votes are tracked separately
-        (, , , uint256 forVotes1, uint256 againstVotes1, , ) = gov.getProposal(
-            proposal1
-        );
-        (, , , uint256 forVotes2, uint256 againstVotes2, , ) = gov.getProposal(
-            proposal2
-        );
+        (,,, uint256 forVotes1, uint256 againstVotes1,,) = gov.getProposal(proposal1);
+        (,,, uint256 forVotes2, uint256 againstVotes2,,) = gov.getProposal(proposal2);
 
         assertEq(forVotes1, 1);
         assertEq(againstVotes1, 0);
@@ -832,9 +613,7 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         // Test empty arrays for new proposal
         StealthGov.StealthVote[] memory votes = gov.getStealthVotes(proposalId);
-        StealthGov.VoteChangeLog[] memory changes = gov.getVoteChangeHistory(
-            proposalId
-        );
+        StealthGov.VoteChangeLog[] memory changes = gov.getVoteChangeHistory(proposalId);
 
         assertEq(votes.length, 0);
         assertEq(changes.length, 0);
@@ -850,46 +629,24 @@ contract StealthGovTest is Test, IERC721Receiver {
 
         // Test 1: Valid proof should work
         StealthGov.ZkProof memory validProof = _createMockZkProof();
-        uint256[4] memory validSignals = _createMockPublicSignals(
-            holdersRoot,
-            address(sbt),
-            1,
-            nullifier
-        );
+        uint256[4] memory validSignals = _createMockPublicSignals(holdersRoot, address(sbt), 1, nullifier);
 
         vm.prank(aliceStealth);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            validProof,
-            validSignals
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, validProof, validSignals);
 
         // Verify vote was cast
-        (, , , uint256 forVotes, , , ) = gov.getProposal(proposalId);
+        (,,, uint256 forVotes,,,) = gov.getProposal(proposalId);
         assertEq(forVotes, 1);
 
         // Test 2: Verifier contract failure
         verifier.setShouldFail(true);
 
         bytes32 nullifier2 = keccak256("zk_test_nullifier_2");
-        uint256[4] memory validSignals2 = _createMockPublicSignals(
-            holdersRoot,
-            address(sbt),
-            1,
-            nullifier2
-        );
+        uint256[4] memory validSignals2 = _createMockPublicSignals(holdersRoot, address(sbt), 1, nullifier2);
 
         vm.prank(aliceStealth);
         vm.expectRevert(StealthGov.InvalidZKProof.selector);
-        gov.castStealthVote(
-            proposalId,
-            1,
-            ephemeralPubkey,
-            validProof,
-            validSignals2
-        );
+        gov.castStealthVote(proposalId, 1, ephemeralPubkey, validProof, validSignals2);
 
         // Reset verifier
         verifier.setShouldFail(false);

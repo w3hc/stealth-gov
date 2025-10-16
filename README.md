@@ -1,11 +1,14 @@
 ## Stealth Gov
 
-Lightweight coercion-resistant & anonymous voting system using Human Tech (Human Passport). 
+Sybil-proof, coercion-resistant, privacy-preserving and passkey-friendly onchain voting system. The project integrates with [w3pk](https://github.com/w3hc/w3pk) which allows everyone to easily use passkeys to sign transactions, manage stealth addresses, ZK proofs and more.
 
-- [w3pk](https://github.com/w3hc/w3pk) SDK
-- [NestJS WebAuthn](https://github.com/julienbrg/nestjs-webauthn).
+[**Live demo**](http://d2u.w3hc.org/voting)
+
+- [w3pk](https://github.com/w3hc/w3pk) (brand new SDK)
+- [WebAuthn API](https://github.com/julienbrg/nestjs-webauthn) (implements WebAuthn workflow)
 - [UI GitHub repository](https://github.com/julienbrg/d2u)
-- [Live demo](http://d2u.w3hc.org/voting) (Human DAO)
+
+[Human Passport](https://passport.human.tech/) makes the system resistant to Sybil attacks.
 
 ## Install
 

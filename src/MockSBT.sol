@@ -84,9 +84,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @param account Address to check
      * @return Whether the address is a verified human
      */
-    function isValidHuman(
-        address account
-    ) external view override returns (bool) {
+    function isValidHuman(address account) external view override returns (bool) {
         uint256 tokenId = tokenOfOwner(account);
         return tokenId > 0 && isValidHumanToken[tokenId];
     }
@@ -96,9 +94,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @param owner Address to check
      * @return tokenId Token ID owned by the address (0 if none)
      */
-    function tokenOfOwner(
-        address owner
-    ) public view override returns (uint256) {
+    function tokenOfOwner(address owner) public view override returns (uint256) {
         uint256 balance = balanceOf(owner);
         if (balance == 0) return 0;
 
@@ -112,10 +108,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
      * @param index Index (should be 0 since each address has max 1 SBT)
      * @return tokenId Token ID at the given index
      */
-    function tokenOfOwnerByIndex(
-        address owner,
-        uint256 index
-    ) public view override returns (uint256) {
+    function tokenOfOwnerByIndex(address owner, uint256 index) public view override returns (uint256) {
         require(index < balanceOf(owner), "Index out of bounds");
 
         // Iterate through all tokens to find the one owned by the address
@@ -142,11 +135,7 @@ contract MockSBT is ERC721, Ownable, ISBT {
     /**
      * @notice Override transfer functions to make tokens non-transferable (Soul Bound)
      */
-    function _update(
-        address to,
-        uint256 tokenId,
-        address auth
-    ) internal override returns (address) {
+    function _update(address to, uint256 tokenId, address auth) internal override returns (address) {
         address from = _ownerOf(tokenId);
 
         // Allow minting (from == address(0)) and burning (to == address(0))
@@ -184,15 +173,11 @@ contract MockSBT is ERC721, Ownable, ISBT {
     }
 
     // Override ERC721 functions to satisfy ISBT interface
-    function balanceOf(
-        address owner
-    ) public view override(ERC721, ISBT) returns (uint256) {
+    function balanceOf(address owner) public view override(ERC721, ISBT) returns (uint256) {
         return ERC721.balanceOf(owner);
     }
 
-    function ownerOf(
-        uint256 tokenId
-    ) public view override(ERC721, ISBT) returns (address) {
+    function ownerOf(uint256 tokenId) public view override(ERC721, ISBT) returns (address) {
         return ERC721.ownerOf(tokenId);
     }
 }
